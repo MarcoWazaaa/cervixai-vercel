@@ -4,8 +4,7 @@
   "private": true,
   "scripts": {
     "start": "node index.js",
-    "train": "node scripts/train-model.js",
-    "generate-data": "node scripts/generate-training-data.js"
+    "infer:image": "python scripts/infer_model.py"
   },
   "dependencies": {
     "cors": "^2.8.5",

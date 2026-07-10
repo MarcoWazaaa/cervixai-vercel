@@ -6,7 +6,10 @@
 const fs = require('fs');
 const path = require('path');
 
-const MODEL_DIR = path.join(__dirname, '../models');
+const MODEL_CANDIDATES = [
+  path.join(__dirname, '../models/weights/mobilevit_s_sipakmed_stain_normalized.pth'),
+  path.join(__dirname, '../mobilevit_s_sipakmed_stain_normalized.pth'),
+];
 
 class IAAnalyzer {
   constructor() {
@@ -20,26 +23,38 @@ class IAAnalyzer {
    */
   async loadModel() {
     try {
-      const modelFile = path.join(MODEL_DIR, 'model.json');
-      
-      if (fs.existsSync(modelFile)) {
-        // Carga el modelo simulado
+      const modelFile = this.getLocalModelFile();
+      if (!modelFile) {
+        throw new Error(`No se encontró el modelo local entrenado. Buscado en: ${MODEL_CANDIDATES.join(', ')}`);
+      }
+
+      const fileExt = path.extname(modelFile).toLowerCase();
+      if (fileExt === '.json') {
         const modelData = JSON.parse(fs.readFileSync(modelFile, 'utf-8'));
         this.model = modelData;
         this.modelVersion = modelData.version || 'v1.0.0';
-        this.isLoaded = true;
-        console.log('✓ Modelo de IA cargado:', this.modelVersion);
-        return true;
       } else {
-        console.warn('⚠ Modelo no encontrado, usando modelo por defecto');
-        this.loadDefaultModel();
-        return false;
+        this.model = {
+          version: path.basename(modelFile).replace(/\.[^/.]+$/, ''),
+          filePath: modelFile,
+          type: fileExt.replace('.', ''),
+          description: 'Modelo local entrenado',
+        };
+        this.modelVersion = this.model.version;
       }
+
+      this.isLoaded = true;
+      console.log('Modelo de IA cargado:', this.modelVersion);
+      return true;
     } catch (error) {
-      console.error('✗ Error cargando modelo:', error);
+      console.error('Error cargando modelo local:', error.message || error);
       this.loadDefaultModel();
       return false;
     }
+  }
+
+  getLocalModelFile() {
+    return MODEL_CANDIDATES.find((candidate) => fs.existsSync(candidate)) || null;
   }
 
   /**
@@ -179,25 +194,6 @@ class IAAnalyzer {
     };
   }
 
-  /**
-   * Guarda información del modelo
-   */
-  async saveModel(modelData) {
-    try {
-      if (!fs.existsSync(MODEL_DIR)) {
-        fs.mkdirSync(MODEL_DIR, { recursive: true });
-      }
-
-      const modelFile = path.join(MODEL_DIR, 'model.json');
-      fs.writeFileSync(modelFile, JSON.stringify(modelData, null, 2), 'utf-8');
-      
-      console.log('✓ Modelo guardado en:', modelFile);
-      return true;
-    } catch (error) {
-      console.error('✗ Error guardando modelo:', error);
-      return false;
-    }
-  }
 }
 
 module.exports = new IAAnalyzer();

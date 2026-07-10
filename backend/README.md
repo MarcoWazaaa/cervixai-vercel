@@ -21,6 +21,30 @@ npm install
 
 ### 1. Iniciar el Backend
 
+Para la inferencia real con el modelo local de PyTorch, usa el servicio en Python:
+
+```bash
+pip install -r requirements.inference.txt
+uvicorn main:app --reload --host 0.0.0.0 --port 8000
+```
+
+### 2. Endpoint de predicción
+
+Envía una imagen en multipart/form-data al endpoint:
+
+```bash
+curl -X POST "http://localhost:8000/predict" -F "file=@/path/to/image.png"
+```
+
+Respuesta esperada:
+
+```json
+{
+  "prediction": "im_Dyskeratotic",
+  "confidence": 0.95
+}
+```
+
 ```bash
 npm start
 ```
@@ -76,59 +100,83 @@ Entrena el modelo usando los datos generados:
 🎉 ¡Entrenamiento completado exitosamente!
 ```
 
-## Flujo de Datos
+### 4. Inferencia con el modelo Hugging Face
 
-```
-Frontend Angular
-    ↓
-API Express.js
-    ↓
-Autenticación JWT
-    ├→ IA Analyzer (predice resultado)
-    ├→ SQLite Database (guarda análisis)
-    └→ JSON Persistence (sincroniza backup)
-    ↓
-Response al Frontend
+Puedes usar el modelo compartido con la librería de Transformers para clasificar una imagen real.
+
+Ejemplo:
+
+```bash
+npm run infer:image -- path/to/slide_patch.jpg
 ```
 
-## Endpoints Disponibles
+El script ejecuta lo siguiente:
+- carga el modelo desde Hugging Face con `AutoImageProcessor` y `AutoModelForImageClassification`
+- abre la imagen con Pillow
+- genera la predicción y devuelve el resultado en JSON
 
-### Autenticación
-- `POST /api/login` - Login con usuario/contraseña
-- `GET /api/user` - Obtiene datos del usuario autenticado
+Requisitos:
+- Python 3.9+
+- `torch`
+- `transformers`
+- `pillow`
 
-### Análisis
-- `POST /api/analyze` - Realiza análisis usando el modelo de IA
-- `GET /api/historial` - Obtiene historial de análisis
-- `GET /api/historial/:id` - Obtiene un análisis específico
-- `DELETE /api/historial/:id` - Elimina un análisis
+Ejemplo de instalación:
 
-### Dashboard
-- `GET /api/dashboard` - Obtiene estadísticas del dashboard
-- `GET /api/statistics` - Obtiene estadísticas detalladas
-- `GET /api/info` - Obtiene información del sistema
+```bash
+pip install torch transformers pillow
+```
+
+### 5. Entrenamiento con Keras / TensorFlow (imágenes)
+
+Si dispones de un conjunto de imágenes y prefieres entrenar un modelo Keras (MobileNetV2), puedes usar el script Python incluido.
+
+Ejemplo (desde la carpeta `backend`):
+
+```bash
+# Ejecuta el script Python (usa      Python del sistema o un virtualenv)
+npm run train:keras -- --dataset-dir dataset --output models/model.keras --epochs 15
+```
+
+Parámetros principales:
+- `--dataset-dir`: directorio raíz del dataset con `train/` y `val/` (por defecto `dataset`)
+- `--output`: ruta de salida del archivo Keras (por defecto `models/model.keras`)
+- `--img-size`, `--batch-size`, `--epochs`: parámetros de entrenamiento
+
+Requisitos:
+- Python 3.8+ con `tensorflow` instalado (`pip install tensorflow`).
+- Dataset organizado así: `dataset/train/<clase>/*` y `dataset/val/<clase>/*`.
+
+El script guardará un archivo Keras que puedes mover o cargar desde el backend para predicciones.
+
 - `GET /api/health` - Verifica estado del backend
 
 ## Estructura de Carpetas
 
 ```
 backend/
-├── index.js                 # Servidor principal
+├── index.js                         # Servidor principal
 ├── package.json
 ├── modules/
-│   ├── database.js          # SQLite manager
-│   ├── json-persistence.js  # JSON backup
-│   └── ia-analyzer.js       # Modelo de IA
-├── scripts/
-│   ├── generate-training-data.js  # Generador de datos
-│   └── train-model.js             # Script de entrenamiento
-├── data/                    # Datos persistentes
-│   ├── cervixai.db          # Base de datos SQLite
-│   ├── analyses.json        # Backup de análisis
-│   ├── trainings.json       # Información de entrenamientos
-│   └── training-data.json   # Datos de entrenamiento
+│   ├── database.js                  # SQLite manager
+│   ├── json-persistence.js          # JSON backup
+│   └── ia-analyzer.js               # Modelo de IA
+├── routes/
+│   ├── auth.routes.js
+│   ├── analysis.routes.js
+│   ├── dashboard.routes.js
+│   ├── health.routes.js
+│   └── user.routes.js
+├── middleware/
+│   └── auth.js
+├── data/                            # Datos persistentes
+│   ├── cervixai.db                  # Base de datos SQLite
+│   ├── analyses.json                # Backup de análisis
+│   ├── trainings.json               # Información de entrenamientos
+│   └── training-data.json           # Datos de entrenamiento
 └── models/
-    └── model.json           # Modelo entrenado
+    └── weights/
+        └── mobilevit_s_sipakmed_stain_normalized.pth  # Modelo PyTorch
 ```
 
 ## Información de Análisis
